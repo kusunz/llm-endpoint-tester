@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Endpoint Tester</title>
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+<main>
+  <header><h1>Endpoint Tester</h1></header>
+  <form id="chat">
+    <fieldset>
+      <legend>Endpoint</legend>
+      <label>Provider <select id="provider" name="provider">
+        <option>Custom URL</option>
+        <option>Custom Local Gateway</option>
+        <option>OpenAI (Official)</option>
+        <option>OpenRouter</option>
+        <option>Nvidia NIM</option>
+        <option>Google AI Studio (Gemini)</option>
+        <option>Cloudflare Workers AI</option>
+      </select></label>
+      <p id="provider-status" role="status"></p>
+      <label>Base URL <input name="base_url" type="url" required placeholder="https://api.example.com/v1"></label>
+      <label>API key <input name="api_key" type="password" autocomplete="off"></label>
+      <fieldset class="headers">
+        <legend>Request headers</legend>
+        <div id="headers"></div>
+        <button type="button" id="add-header">Add header</button>
+      </fieldset>
+    </fieldset>
+    <fieldset>
+      <legend>Request</legend>
+      <label>Operation <select id="operation">
+        <option value="chat">Chat Completions</option>
+        <option value="speech">Text-to-Speech</option>
+        <option value="transcription">Speech-to-Text</option>
+        <option value="image">Image generation</option>
+        <option value="video">Video generation</option>
+      </select></label>
+      <label id="chat-method" hidden>Chat method <select name="method" disabled></select></label>
+      <label data-mode="live" hidden>Response modality <select name="modality" disabled><option>AUDIO</option><option>TEXT</option></select></label>
+      <label data-mode="live" hidden>Thinking level <select name="thinking_level" disabled>
+        <option value="">Provider default</option><option>MINIMAL</option><option>LOW</option><option>MEDIUM</option><option>HIGH</option>
+      </select></label>
+      <label data-mode="live" hidden>Live voice <input name="live_voice" placeholder="Aoede" disabled></label>
+      <label>Model ID <input name="model" list="models" required></label>
+      <datalist id="models"></datalist>
+      <button type="button" id="fetch-models">Fetch models</button>
+      <p id="models-status" role="status"></p>
+      <label data-mode="chat">System prompt <textarea name="system_prompt" rows="2"></textarea></label>
+      <label data-mode="chat speech image video">Prompt or text <textarea name="prompt" rows="4" required></textarea></label>
+      <label class="check" data-mode="chat"><input type="checkbox" name="stream" checked> Stream response</label>
+      <label data-mode="sampling">Temperature <input name="temperature" type="number" min="0" max="2" step="0.1" value="1"></label>
+      <label data-mode="sampling">Top P <input name="top_p" type="number" min="0" max="1" step="0.01" value="0.95"></label>
+      <label data-mode="sampling">Max tokens <input name="max_tokens" type="number" min="1" max="128000" value="4096"></label>
+      <label data-mode="reasoning" hidden>Reasoning budget <input name="reasoning_budget" type="number" min="0" max="32768" placeholder="Provider default" disabled></label>
+      <label data-mode="speech" hidden>Voice <input name="voice" list="voices" disabled></label>
+      <datalist id="voices"></datalist>
+      <div data-mode="speech" hidden><button type="button" id="fetch-voices" disabled>Fetch voices</button></div>
+      <label data-mode="speech" hidden>Format <select name="response_format" disabled>
+        <option value="wav">WAV</option><option value="mp3">MP3</option>
+        <option value="opus">Opus</option><option value="aac">AAC</option>
+        <option value="flac">FLAC</option><option value="pcm">PCM</option>
+      </select></label>
+      <label data-mode="speech" hidden>Speed <input name="speed" type="number" value="1" min="0.25" max="4" step="0.05" disabled></label>
+      <label data-mode="transcription" hidden>Audio file <input name="audio" type="file" accept=".mp3,.wav,.m4a,.ogg,.flac" required disabled></label>
+      <label data-mode="transcription" hidden>Language code <input name="language" disabled></label>
+      <label data-mode="image" hidden>Image size <input name="size" placeholder="1024x1024" disabled></label>
+      <label data-mode="image" hidden>Image count <input name="n" type="number" value="1" min="1" max="10" disabled></label>
+      <label data-mode="image" hidden>Quality <select name="quality" disabled>
+        <option value="">Provider default</option><option value="standard">Standard</option><option value="hd">HD</option>
+      </select></label>
+      <label data-mode="image" hidden>Style <select name="style" disabled>
+        <option value="">Provider default</option><option value="vivid">Vivid</option><option value="natural">Natural</option>
+      </select></label>
+      <label data-mode="video" hidden>Initial frame <input name="frame" type="file" accept=".png,.jpg,.jpeg,.webp" disabled></label>
+      <label data-mode="video" hidden>Aspect ratio <input name="aspect_ratio" value="16:9" disabled></label>
+      <label data-mode="video" hidden>Duration in seconds <input name="duration" type="number" min="1" value="5" disabled></label>
+      <label data-mode="video" hidden>Resolution <input name="resolution" value="720p" disabled></label>
+      <label data-mode="video" hidden>Motion <input name="motion" disabled></label>
+      <label data-mode="video image" hidden>Negative prompt <textarea name="negative_prompt" rows="2" disabled></textarea></label>
+      <button type="submit">Run test</button>
+      <button id="rate-limit" type="submit" formnovalidate title="Sends one chat request with a one-token output limit. The provider may charge for it.">Check rate limits</button>
+    </fieldset>
+  </form>
+  <section aria-labelledby="response-title">
+    <h2 id="response-title">Response</h2>
+    <p id="status" role="status"></p>
+    <p id="usage"></p>
+    <pre id="result"></pre>
+    <details id="reasoning" hidden>
+      <summary>Model reasoning</summary>
+      <pre></pre>
+    </details>
+    <audio id="audio-result" controls hidden></audio>
+    <a id="result-download" hidden></a>
+    <div id="image-results"></div>
+    <div id="video-result"></div>
+    <button id="check-video" type="button" hidden>Check status</button>
+  </section>
+</main>

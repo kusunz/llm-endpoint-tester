@@ -1,0 +1,42 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environments
+.env
+.env.*
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Agent / CLI temp files
+.agents/
+.claude/
+.agent-tmp/
+/docs/
+/.bug-hunter/
+/dist/
+/rust/endpoint-client-rs/cases.jsonl
+/rust/endpoint-client-rs/recorded-from.json
+*.tmp
+*.log
+
+# User sensitive config / credentials
+*.pem
+*.key
+*.pfx
+*.p12
+*.exe
+*.deb
+hybrid_routing_config.json
+
+# OS generated files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+/rust/endpoint-tester/target/

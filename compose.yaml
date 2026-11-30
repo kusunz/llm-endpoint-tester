@@ -1,0 +1,12 @@
+services:
+  endpoint-tester:
+    init: true
+    build:
+      context: .
+      dockerfile: Dockerfile.rust
+    ports:
+      - "${ENDPOINT_TESTER_BIND:-127.0.0.1}:${ENDPOINT_TESTER_PORT:-8501}:8501"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      ENDPOINT_TESTER_ALLOWED_ORIGINS: "${ENDPOINT_TESTER_ALLOWED_ORIGINS:-}"

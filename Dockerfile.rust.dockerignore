@@ -1,0 +1,15 @@
+*
+!Dockerfile.rust
+!rust/
+!rust/endpoint-client-rs/
+!rust/endpoint-client-rs/Cargo.toml
+!rust/endpoint-client-rs/build.rs
+!rust/endpoint-client-rs/src/
+!rust/endpoint-client-rs/src/**
+!rust/endpoint-tester/
+!rust/endpoint-tester/Cargo.toml
+!rust/endpoint-tester/Cargo.lock
+!rust/endpoint-tester/src/
+!rust/endpoint-tester/src/**
+!rust/endpoint-tester/web/
+!rust/endpoint-tester/web/**

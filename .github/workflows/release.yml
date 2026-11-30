@@ -1,0 +1,111 @@
+name: Native packages
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    env:
+      RUSTFLAGS: -C target-feature=+crt-static
+      ENDPOINT_TESTER_LISTEN: 127.0.0.1:18501
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.0 --profile minimal
+      - run: cargo +1.97.0 test --locked --manifest-path rust/endpoint-tester/Cargo.toml
+      - run: cargo +1.97.0 build --locked --release --manifest-path rust/endpoint-tester/Cargo.toml
+      - name: Smoke test executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item rust/endpoint-tester/target/release/endpoint-tester.exe dist/endpoint-tester-windows-x64.exe
+          $app = Start-Process dist/endpoint-tester-windows-x64.exe -WindowStyle Hidden -PassThru
+          try {
+            $ready = $false
+            for ($i = 0; $i -lt 30 -and !$app.HasExited; $i++) {
+              try {
+                $ready = (Invoke-RestMethod http://127.0.0.1:18501/_stcore/health -TimeoutSec 2) -eq 'ok'
+                if ($ready) { break }
+              } catch { Start-Sleep -Milliseconds 200 }
+            }
+            if (!$ready) { throw 'Endpoint Tester failed its health check' }
+            if ((Invoke-WebRequest http://127.0.0.1:18501/ -TimeoutSec 2).Content -notmatch 'Endpoint Tester') { throw 'Missing UI' }
+          } finally {
+            if (!$app.HasExited) { Stop-Process -Id $app.Id }
+          }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-x64
+          path: dist/endpoint-tester-windows-x64.exe
+          if-no-files-found: error
+
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.0 --profile minimal
+      - run: cargo +1.97.0 test --locked --manifest-path rust/endpoint-tester/Cargo.toml
+      - run: cargo +1.97.0 build --locked --release --manifest-path rust/endpoint-tester/Cargo.toml
+      - name: Build and smoke test Debian package
+        shell: bash
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"$/\1/p' rust/endpoint-tester/Cargo.toml)
+          test -n "$version"
+          mkdir -p dist/package/{DEBIAN,usr/bin}
+          install -m 755 rust/endpoint-tester/target/release/endpoint-tester dist/package/usr/bin/
+          cat > dist/package/DEBIAN/control <<EOF
+          Package: endpoint-tester
+          Version: $version
+          Architecture: amd64
+          Maintainer: Endpoint Tester <kusunz@users.noreply.github.com>
+          Depends: libc6 (>= 2.35), libgcc-s1
+          Description: Local tester for LLM and multimodal API endpoints
+          EOF
+          asset="dist/endpoint-tester_${version}_amd64.deb"
+          dpkg-deb --root-owner-group --build dist/package "$asset"
+          sudo dpkg -i "$asset"
+          ENDPOINT_TESTER_LISTEN=127.0.0.1:18501 /usr/bin/endpoint-tester &
+          app=$!
+          trap 'kill "$app" 2>/dev/null || true; wait "$app" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if test "$(curl -fsS --max-time 2 http://127.0.0.1:18501/_stcore/health)" = ok; then break; fi
+            sleep 0.2
+          done
+          test "$(curl -fsS --max-time 2 http://127.0.0.1:18501/_stcore/health)" = ok
+          curl -fsS --max-time 2 http://127.0.0.1:18501/ | grep -Fq 'Endpoint Tester'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: linux-amd64
+          path: dist/*.deb
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish release
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          test -f "endpoint-tester_${GITHUB_REF_NAME#v}_amd64.deb"
+          sha256sum -- *.deb *.exe > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --generate-notes -- *.deb *.exe SHA256SUMS
