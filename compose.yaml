@@ -3,7 +3,7 @@ services:
     init: true
     build:
       context: .
-      dockerfile: Dockerfile.rust
+      dockerfile: Dockerfile
     ports:
       - "${ENDPOINT_TESTER_BIND:-127.0.0.1}:${ENDPOINT_TESTER_PORT:-8501}:8501"
     extra_hosts:
