@@ -1,39 +1,32 @@
 # LLM Endpoint Tester
 
-Local Rust web app for testing chat, text-to-speech, transcription, image generation, and video gateways.
+Local Rust web app for testing chat, text-to-speech, transcription, image generation, video gateways, and Gemini Live.
 
-## Download and run
+## Run with Docker
 
-Download the Windows x64 executable or Linux amd64 package from [GitHub Releases](https://github.com/kusunz/llm-endpoint-tester/releases). The release includes SHA-256 checksums.
-
-- Windows 10 or later (x64). Run `endpoint-tester-windows-x64.exe` from PowerShell or double-click it.
-- Debian 12+, Ubuntu 24.04+ (amd64). Run `sudo apt install ./endpoint-tester_0.1.0_amd64.deb` with the downloaded filename, then run `endpoint-tester`.
-
-Open <http://127.0.0.1:8501>. Keep the terminal open while using the app. Press Ctrl+C to stop it. Set `ENDPOINT_TESTER_LISTEN` to a different loopback address and port if needed.
-
-## Build from source
-
-Install Rust 1.97 or later and the native toolchain. From the repository root, run:
-
-```sh
-cargo run --locked --release --manifest-path rust/endpoint-tester/Cargo.toml
-```
-
-## Optional Docker setup
-
-With Docker Engine running and Docker Compose available, run this from the cloned repository:
+Docker Compose is the supported one-command runtime. Start Docker Desktop or Docker Engine, then run from the repository root:
 
 ```sh
 docker compose up --build
 ```
 
-Open <http://localhost:8501>. Enter an API key in the app when testing a provider that requires one. Press Ctrl+C to stop the app or run `docker compose down` to remove the containers and network.
+Open <http://127.0.0.1:8501>. Stop the app with `Ctrl+C`, then remove the local container and network with:
 
-If port 8501 is in use, set `ENDPOINT_TESTER_PORT` to another port in your shell or in a local `.env` file, then use that port in the browser.
+```sh
+docker compose down
+```
 
-For access from another machine on a trusted network, set `ENDPOINT_TESTER_BIND` to the server's LAN IP before starting Compose. Open that IP and the published port in your browser. The app has no sign-in, so restrict access to trusted clients.
+The app binds to loopback by default. Set `ENDPOINT_TESTER_PORT` to use another host port. For trusted LAN access, set `ENDPOINT_TESTER_BIND` to the intended LAN IP. The app has no sign-in; never expose it publicly.
 
-For an API gateway on your host, use `host.docker.internal` in its base URL. Make the gateway reachable from Docker and add its exact origin to `ENDPOINT_TESTER_ALLOWED_ORIGINS` in your shell or `.env`.
+For an API gateway on the Docker host, use `host.docker.internal` in the base URL and set `ENDPOINT_TESTER_ALLOWED_ORIGINS` to that gateway's exact origin.
+
+## Build from source
+
+Install Rust 1.97 or later and run:
+
+```sh
+cargo run --locked --release --manifest-path rust/endpoint-tester/Cargo.toml
+```
 
 ## Test an endpoint
 

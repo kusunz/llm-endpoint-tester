@@ -1,8 +1,10 @@
 FROM rust:1.97-bookworm AS build
 WORKDIR /src
-COPY rust/endpoint-client-rs/Cargo.toml rust/endpoint-client-rs/build.rs ./endpoint-client-rs/
+COPY rust/endpoint-client-rs/Cargo.toml ./endpoint-client-rs/
 COPY rust/endpoint-client-rs/src ./endpoint-client-rs/src
-COPY rust/endpoint-tester ./endpoint-tester
+COPY rust/endpoint-tester/Cargo.toml rust/endpoint-tester/Cargo.lock ./endpoint-tester/
+COPY rust/endpoint-tester/src ./endpoint-tester/src
+COPY rust/endpoint-tester/web ./endpoint-tester/web
 RUN cargo build --manifest-path endpoint-tester/Cargo.toml --locked --release \
     && strip endpoint-tester/target/release/endpoint-tester
 
